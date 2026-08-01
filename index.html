@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>World Globe Explorer</title>
+    <meta name="google-maps-api-key" content="" />
+    <link rel="stylesheet" href="./styles.css?v=google-close-global-20260625" />
+    <link rel="icon" href="icon/icon.png" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+    <script type="module" src="./app.js?v=wikipedia-photo-thumbs-20260625"></script>
+  </head>
+  <body>
+    <main class="app-shell is-layers-closed">
+      <canvas id="globe-canvas" aria-label="Interactive 3D world globe"></canvas>
+
+      <div class="space-vignette" aria-hidden="true"></div>
+
+      <header class="hud">
+        <button class="brand-mark" id="nav-home" type="button" title="Home">
+          <span class="orbit-logo" aria-hidden="true">
+            <i></i>
+            <i></i>
+            <i></i>
+          </span>
+          <span>
+            <b>Global Explorer</b>
+            <small>3D solar atlas</small>
+          </span>
+        </button>
+        <nav class="space-nav" aria-label="Primary navigation">
+          <button class="nav-link is-active" id="nav-model" type="button">3D Model</button>
+          <button class="nav-link" id="nav-objects" type="button">Solar System Objects</button>
+          <button class="nav-link" id="nav-earth" type="button">Earth Map</button>
+        </nav>
+        <div class="hud-actions" aria-label="Globe controls">
+          <select class="body-select" id="body-select" title="Choose celestial body">
+            <option value="solar" selected>Solar System</option>
+            <option value="earth">Earth</option>
+            <option value="mercury">Mercury</option>
+            <option value="moon">Moon</option>
+            <option value="venus">Venus</option>
+            <option value="mars">Mars</option>
+            <option value="jupiter">Jupiter</option>
+            <option value="saturn">Saturn</option>
+            <option value="uranus">Uranus</option>
+            <option value="neptune">Neptune</option>
+          </select>
+          <button class="icon-button" id="reset-view" type="button" title="Reset view">Reset</button>
+          <button class="icon-button is-active" id="auto-rotate" type="button" title="Toggle auto rotate">Auto</button>
+          <button class="icon-button" id="day-night" type="button" title="Toggle day and night mode">Night</button>
+          <button class="icon-button" id="satellite-view" type="button" title="Toggle satellite style">Satellite</button>
+          <button class="icon-button" id="layers-panel-button" type="button" title="Show or hide map layers">Layers</button>
+          <button class="icon-button" id="cinema-mode" type="button" title="Hide panels">Cinema</button>
+          <button class="icon-button" id="tour-mode" type="button" title="Start cinematic tour">Tour</button>
+          <button class="icon-button" id="voice-narrator" type="button" title="Narrate selected facts">Voice</button>
+          <button class="icon-button" id="download-card" type="button" title="Download selected country card">Card</button>
+          <button class="icon-button" id="download-pdf" type="button" title="Export mini report PDF">PDF</button>
+          <button class="icon-button" id="download-view" type="button" title="Download current globe screenshot">Shot</button>
+          <button class="icon-button" id="command-open" type="button" title="Open command menu">Ctrl K</button>
+          <button class="icon-button" id="gyro-toggle" type="button" title="Use phone tilt controls">Gyro</button>
+          <button class="icon-button" id="arctic-view" type="button" title="Top-down Arctic view">Arctic</button>
+          <button class="icon-button" id="antarctic-view" type="button" title="Top-down Antarctic view">Antarctic</button>
+          <button class="icon-button" id="scale-planets" type="button" title="Show planet scale comparison">Scale</button>
+          <button class="icon-button" id="universe-zoom" type="button" title="Zoom Earth to universe scale">Universe</button>
+        </div>
+      </header>
+
+      <section class="cinematic-intro" id="cinematic-intro" aria-label="Intro">
+        <button class="slide-arrow slide-arrow-left" id="intro-prev" type="button" aria-label="Previous slide"></button>
+        <div class="intro-copy">
+          <p class="eyebrow">Live 3D Atlas</p>
+          <h2>Solar System 3D Online</h2>
+          <p>
+            Explore Earth countries, satellites, orbits, planet facts, routes, disasters, climate layers, and
+            celestial objects in one interactive Three.js scene.
+          </p>
+          <button class="hero-button" id="intro-explore" type="button">Explore the model</button>
+        </div>
+        <button class="slide-arrow slide-arrow-right" id="intro-next" type="button" aria-label="Next slide"></button>
+        <div class="intro-scroll">
+          <span>Model overview</span>
+          <i></i>
+        </div>
+      </section>
+
+      <section class="story-rail" id="story-rail" aria-label="Featured space stories">
+        <p>Featured Stories and Events</p>
+        <button class="story-card" type="button" data-body-jump="mars">
+          <strong>Mars gravity assist</strong>
+          <span>Flyby path and red-planet landmarks</span>
+        </button>
+        <button class="story-card" type="button" data-body-jump="moon">
+          <strong>Artemis lunar route</strong>
+          <span>Moon research points and orbit trails</span>
+        </button>
+        <button class="story-card" type="button" data-body-jump="jupiter">
+          <strong>Jupiter flyby</strong>
+          <span>Gas giant scale and storm markers</span>
+        </button>
+        <button class="story-card" type="button" data-body-jump="earth">
+          <strong>Earth live layers</strong>
+          <span>Countries, weather, routes, and news</span>
+        </button>
+      </section>
+
+      <aside class="mission-help" aria-label="Controls help">
+        <h2>Mouse control:</h2>
+        <p>+ / - scroll wheel</p>
+        <p>Drag to rotate the scene</p>
+        <p>Click a country or planet to open details</p>
+        <h2>Keyboard control:</h2>
+        <p>Use WASD-style orbit navigation</p>
+        <strong>Live sound: off</strong>
+      </aside>
+
+      <section class="layer-bar" aria-label="Map layers">
+        <div class="layer-title">
+          <strong>Layers</strong>
+          <button class="layer-close" id="layers-toggle" type="button" title="Show or hide layers">Hide</button>
+        </div>
+        <label>
+          <input type="checkbox" data-layer="borders" checked />
+          Borders
+        </label>
+        <label>
+          <input type="checkbox" data-layer="rivers" checked />
+          Rivers
+        </label>
+        <label>
+          <input type="checkbox" data-layer="routes" />
+          Routes
+        </label>
+        <label>
+          <input type="checkbox" data-layer="flights" />
+          Flights
+        </label>
+        <label>
+          <input type="checkbox" data-layer="seaRoutes" />
+          Sea
+        </label>
+        <label>
+          <input type="checkbox" data-layer="ports" />
+          Ports
+        </label>
+        <label>
+          <input type="checkbox" data-layer="airports" />
+          Airports
+        </label>
+        <label>
+          <input type="checkbox" data-layer="quakes" />
+          Quakes
+        </label>
+        <label class="range-layer">
+          <span>Magnitude <b id="quake-mag-value">3.0+</b></span>
+          <input id="quake-mag" type="range" min="3" max="7" step="0.5" value="3" />
+        </label>
+        <label>
+          <input type="checkbox" data-layer="volcanoes" />
+          Volcanoes
+        </label>
+        <label>
+          <input type="checkbox" data-layer="plates" />
+          Plates
+        </label>
+        <label>
+          <input type="checkbox" data-layer="climate" />
+          Climate
+        </label>
+        <label>
+          <input type="checkbox" data-layer="biomes" />
+          Biomes
+        </label>
+        <label>
+          <input type="checkbox" data-layer="measureGrid" />
+          Grid
+        </label>
+        <label>
+          <input type="checkbox" data-layer="hurricanes" />
+          Storm zones
+        </label>
+        <label>
+          <input type="checkbox" data-layer="lights" />
+          Night lights
+        </label>
+        <label>
+          <input type="checkbox" data-layer="sunLighting" checked />
+          Live sun
+        </label>
+        <label>
+          <input type="checkbox" data-layer="clouds" />
+          Clouds
+        </label>
+        <label>
+          <input type="checkbox" data-layer="winds" />
+          Winds
+        </label>
+        <label>
+          <input type="checkbox" data-layer="aurora" />
+          Aurora
+        </label>
+        <label>
+          <input type="checkbox" data-layer="meteors" />
+          Meteors
+        </label>
+        <label>
+          <input type="checkbox" data-layer="debris" />
+          Debris
+        </label>
+        <label>
+          <input type="checkbox" data-layer="population" />
+          Population
+        </label>
+        <label>
+          <input type="checkbox" data-layer="constellations" />
+          Stars
+        </label>
+        <label>
+          <input type="checkbox" data-layer="satelliteTracker" />
+          Satellites
+        </label>
+        <label>
+          <input type="checkbox" data-layer="bases" />
+          Bases
+        </label>
+        <label>
+          <input type="checkbox" data-layer="spaceports" />
+          Spaceports
+        </label>
+        <label>
+          <input type="checkbox" data-layer="launches" />
+          Launches
+        </label>
+        <label>
+          <input type="checkbox" data-layer="migration" />
+          Migration
+        </label>
+        <label>
+          <input type="checkbox" data-layer="currents" checked />
+          Currents
+        </label>
+        <label>
+          <input type="checkbox" data-layer="streetMap" />
+          Google Maps
+        </label>
+        <label>
+          <input type="checkbox" data-layer="csvPins" checked />
+          CSV
+        </label>
+        <label class="file-layer">
+          <input id="csv-import" type="file" accept=".csv,text/csv" />
+          Import CSV
+        </label>
+      </section>
+
+      <section class="timeline-control" id="timeline-control" aria-label="Historical year control">
+        <span>Time controls</span>
+        <input id="year-slider" type="range" min="1492" max="2026" step="1" value="2026" />
+        <strong id="year-label">2026</strong>
+        <button class="timeline-button" id="time-replay" type="button">Replay</button>
+      </section>
+
+      <section class="time-console" aria-label="Simulation status">
+        <span class="live-dot">LIVE</span>
+        <strong id="sim-date">MAY 06, 2026</strong>
+        <button class="sim-play" id="sim-play" type="button" title="Pause or play simulation">REAL RATE</button>
+        <em id="sim-time">--:--:--</em>
+      </section>
+
+      <section class="mini-map" aria-label="2D overview map">
+        <canvas id="mini-map" width="220" height="120"></canvas>
+        <span id="mini-map-label">Earth overview</span>
+      </section>
+
+      <section class="iss-hud" id="iss-hud" aria-label="ISS live position">
+        <span>ISS live</span>
+        <strong id="iss-position">Loading...</strong>
+        <em id="iss-velocity">Orbit tracker</em>
+      </section>
+
+      <section class="compass-hud" id="compass-hud" aria-label="3D compass and scale">
+        <div class="compass-dial">
+          <i id="compass-needle"></i>
+          <span>N</span>
+        </div>
+        <div class="scale-ruler">
+          <b id="scale-value">Scale 1,000 km</b>
+          <em></em>
+        </div>
+      </section>
+
+      <section class="command-menu" id="command-menu" aria-label="Command menu" hidden>
+        <div class="command-box">
+          <div class="command-topline">
+            <strong>Command menu</strong>
+            <button class="panel-close" id="command-close" type="button" aria-label="Close command menu"></button>
+          </div>
+          <input id="command-input" type="search" placeholder="Search country, planet, layer, or mode..." autocomplete="off" />
+          <div class="command-results" id="command-results"></div>
+        </div>
+      </section>
+
+      <section class="street-detail" id="street-detail" aria-label="Street detail map" hidden>
+        <iframe
+          id="google-map-frame"
+          title="Google Maps country detail"
+          loading="lazy"
+          allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin"
+          hidden
+        ></iframe>
+        <canvas id="street-canvas" width="320" height="320"></canvas>
+        <div>
+          <strong id="street-title">Street detail</strong>
+          <span id="street-caption">Select a country and enable Google Maps.</span>
+          <p id="google-map-fallback" hidden>
+            Google Maps Embed API key is not configured yet.
+            <a id="google-map-link" href="https://www.google.com/maps" target="_blank" rel="noreferrer">Open in Google Maps</a>
+          </p>
+        </div>
+      </section>
+
+      <button class="google-map-close" id="google-map-close" type="button" aria-label="Close Google Maps">Close map</button>
+
+      <aside class="country-panel" aria-label="Country information">
+        <div class="panel-header">
+          <button class="panel-close" id="panel-close" type="button" aria-label="Close details"></button>
+          <p class="eyebrow" id="panel-kicker">Country</p>
+          <h2 id="country-title">Choose a territory</h2>
+          <p class="status-line" id="status-line">Loading map data...</p>
+        </div>
+
+        <div class="country-hero" id="country-hero" hidden>
+          <img id="country-flag" alt="" />
+          <div>
+            <span>Selected Flag</span>
+            <strong id="country-flag-label">-</strong>
+          </div>
+          <button class="favorite-button" id="favorite-toggle" type="button" aria-pressed="false">
+            Save
+          </button>
+        </div>
+
+        <div class="favorites-block" id="favorites-block" hidden>
+          <span>Favorites</span>
+          <div id="favorites-list"></div>
+        </div>
+
+        <div class="country-info-tabs" id="country-info-tabs" aria-label="Country panel sections">
+          <button class="country-info-tab" type="button" data-info-filter="tourism">Tourism</button>
+          <button class="country-info-tab" type="button" data-info-filter="history">History</button>
+          <button class="country-info-tab" type="button" data-info-filter="data">Data</button>
+          <button class="country-info-tab" type="button" data-info-filter="geography">Geography</button>
+          <button class="country-info-tab is-active" type="button" data-info-filter="all">All</button>
+        </div>
+
+        <div class="stat-grid" id="quick-stats" data-country-section="data geography">
+          <div class="stat-card">
+            <span>ID</span>
+            <strong>-</strong>
+          </div>
+          <div class="stat-card">
+            <span>Capital</span>
+            <strong>-</strong>
+          </div>
+          <div class="stat-card">
+            <span>Continent</span>
+            <strong>-</strong>
+          </div>
+        </div>
+
+        <div class="search-block">
+          <input id="country-search" type="search" placeholder="Search country" autocomplete="off" />
+        </div>
+
+        <div class="passport-card" id="passport-card" data-country-section="tourism">
+          <span>Visa checker</span>
+          <label>
+            Passport
+            <select id="passport-select">
+              <option value="USA">United States</option>
+              <option value="UKR">Ukraine</option>
+              <option value="EU">European Union</option>
+              <option value="GBR">United Kingdom</option>
+              <option value="CAN">Canada</option>
+              <option value="AUS">Australia</option>
+              <option value="BRA">Brazil</option>
+              <option value="IND">India</option>
+            </select>
+          </label>
+          <strong id="visa-status">Choose a country</strong>
+          <p id="visa-note">Entry estimate appears here after selecting a country.</p>
+        </div>
+
+        <div class="weather-card" id="weather-card" data-country-section="tourism geography">
+          <span>Capital weather</span>
+          <strong>Choose a country</strong>
+          <p>Live weather appears here when the capital has coordinates.</p>
+        </div>
+
+        <div class="time-card" id="time-card" data-country-section="tourism data">
+          <span>Capital time</span>
+          <strong>-</strong>
+          <p>Select a country to show the local time.</p>
+        </div>
+
+        <div class="metrics-card" id="metrics-card" data-country-section="data geography">
+          <span>Country signals</span>
+          <strong>Select a country</strong>
+          <p>GDP ring, internet, climate, and biome signals appear here.</p>
+        </div>
+
+        <div class="news-card" id="news-card" data-country-section="data">
+          <span>Latest news</span>
+          <strong>Choose a country</strong>
+          <p>Recent headlines will load from a public news index.</p>
+        </div>
+
+        <div class="detail-block" id="country-details">
+          <p>Select a country on the globe or from the list.</p>
+        </div>
+
+        <div class="country-list" id="country-list" aria-label="Country list"></div>
+      </aside>
+
+      <div class="coordinates" id="coordinates">Space</div>
+      <div class="terrain-legend" aria-label="Terrain color legend">
+        <span><i class="water"></i>Water</span>
+        <span><i class="forest"></i>Forest</span>
+        <span><i class="sand"></i>Sand</span>
+        <span><i class="mountain"></i>Mountains</span>
+        <span><i class="snow"></i>Snow</span>
+      </div>
+      <div class="map-tooltip" id="map-tooltip" hidden></div>
+      <div class="onboarding" id="onboarding" hidden>
+        <div class="onboarding-card">
+          <p class="eyebrow">Quick tour</p>
+          <h2>Explore the globe</h2>
+          <p id="tour-copy">Choose a country, switch layers, zoom, and use Shot/Card to save what you see.</p>
+          <button class="icon-button is-active" id="tour-next" type="button">Next</button>
+          <button class="icon-button" id="tour-skip" type="button">Close</button>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
